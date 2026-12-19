@@ -1,6 +1,9 @@
 import FormalConjectures.GreensOpenProblems.«35»
 
-/-! A certified step density for the convolution bound. -/
+/- A certified step density for the convolution bound.
+Round the previous weights to the nearest multiple of 2000 and divide by 2000.
+The discrete convolution peaks at 3774419176, with total input weight 1019807.
+The two kernel computations below check the normalization and bound afresh. -/
 -- Shortening: @mnewlin; original proof credit retained below.
 
 -- Problem: Ben Green's Open Problem 35 — c inf upper
@@ -13,13 +16,13 @@ open scoped Convolution ENNReal
 
 namespace OMA
 
-def wl : List ℕ := [121174638, 0, 0, 25997048, 47606812, 62295219, 32965860, 0, 29734381, 0, 0, 0, 0, 0, 0, 0, 846453, 5731673, 0, 13014906, 0, 8357863, 5268549, 6456956, 6158231, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2396999, 0, 0, 5846552, 0, 0, 0, 0, 0, 263320, 5098350, 0, 12833130, 9049240, 21232176, 24866151, 9933512, 1963586, 1363895, 32389841, 0, 0, 14467517, 1297520, 0, 0, 16299837, 38329665, 11361262, 32074656, 17344291, 33181372, 24357561, 25770030, 20567824, 13085743, 17116496, 14349025, 7019695, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1317410, 3425410, 4275650, 3045044, 7900079, 7020678, 8528342, 9705597, 9328960, 9360206, 6227754, 7943462, 8176106, 10667185, 10178412, 11421821, 7773213, 11021377, 12190377, 6572457, 7494855, 0, 0, 2140202, 0, 0, 2314780, 127997, 0, 4672881, 3886266, 11141784, 695668, 4662240, 3543131, 8803511, 4165729, 10785652, 6747342, 18785215, 31908323, 32497050, 9824861, 23309878, 12428441, 3200975, 9331630, 9527521, 12202693, 13179059, 9266878, 2013746, 16448047, 20324945, 21810431, 27321179, 25242816, 19993811, 13683837, 13304836, 8794214, 12893672, 16904485, 22510883, 26079786, 27367504, 26271896, 20457964, 15073917, 11014028, 9896000, 9260690, 13269111, 17329988, 20761774, 21707182, 18933169, 14601258, 8531506, 6187865, 6100211, 9064962, 12781018, 17038096, 18576600, 17345010, 14667009, 9569536, 6092822, 3219067, 4955870, 9657756, 16382398, 22606693, 22230709, 19833621, 16155032, 9330751, 2838363, 2769322, 3349924, 9448887, 20517242, 22849741, 24175836, 19700135, 18168723]
+def wl : List ℕ := [60587, 0, 0, 12999, 23803, 31148, 16483, 0, 14867, 0, 0, 0, 0, 0, 0, 0, 423, 2866, 0, 6507, 0, 4179, 2634, 3228, 3079, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1198, 0, 0, 2923, 0, 0, 0, 0, 0, 132, 2549, 0, 6417, 4525, 10616, 12433, 4967, 982, 682, 16195, 0, 0, 7234, 649, 0, 0, 8150, 19165, 5681, 16037, 8672, 16591, 12179, 12885, 10284, 6543, 8558, 7175, 3510, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 659, 1713, 2138, 1523, 3950, 3510, 4264, 4853, 4664, 4680, 3114, 3972, 4088, 5334, 5089, 5711, 3887, 5511, 6095, 3286, 3747, 0, 0, 1070, 0, 0, 1157, 64, 0, 2336, 1943, 5571, 348, 2331, 1772, 4402, 2083, 5393, 3374, 9393, 15954, 16249, 4912, 11655, 6214, 1600, 4666, 4764, 6101, 6590, 4633, 1007, 8224, 10162, 10905, 13661, 12621, 9997, 6842, 6652, 4397, 6447, 8452, 11255, 13040, 13684, 13136, 10229, 7537, 5507, 4948, 4630, 6635, 8665, 10381, 10854, 9467, 7301, 4266, 3094, 3050, 4532, 6391, 8519, 9288, 8673, 7334, 4785, 3046, 1610, 2478, 4829, 8191, 11303, 11115, 9917, 8078, 4665, 1419, 1385, 1675, 4724, 10259, 11425, 12088, 9850, 9084]
 
 def w (j : ℕ) : ℕ := wl.getD j 0
 
 def S : ℕ := ∑ j ∈ Finset.range 208, w j
 
-theorem S_eq : S = 2039607811 := by decide +kernel
+theorem S_eq : S = 1019807 := by decide +kernel
 
 def dd1 (m : ℕ) : ℕ :=
   ∑ i ∈ Finset.range 208, (if i + 1 ≤ m ∧ m - (i + 1) < 208 then w i * w (m - (i + 1)) else 0)
@@ -35,11 +38,7 @@ theorem collapse (i m : ℕ) :
     · rw [if_pos (by omega)]
     · intro b _ hb
       rw [if_neg (by omega)]
-    · intro hn
-      exfalso
-      apply hn
-      simp only [Finset.mem_range]
-      omega
+    · exact fun hn => (hn (Finset.mem_range.mpr h.2)).elim
   · apply Finset.sum_eq_zero
     intro j hj
     rw [Finset.mem_range] at hj
@@ -62,15 +61,8 @@ theorem prod_ind (i j : ℕ) (x t : ℝ) :
     ind i t * ind j (x - t) =
       (Set.Icc (max ((i : ℝ) / 208) (x - ((j : ℝ) + 1) / 208))
         (min (((i : ℝ) + 1) / 208) (x - (j : ℝ) / 208))).indicator (fun _ => (1 : ℝ)) t := by
-  unfold ind
-  have hc : t ∈ Set.Icc (max ((i : ℝ) / 208) (x - ((j : ℝ) + 1) / 208))
-        (min (((i : ℝ) + 1) / 208) (x - (j : ℝ) / 208)) ↔
-      t ∈ Set.Icc ((i : ℝ) / 208) (((i : ℝ) + 1) / 208) ∧
-        x - t ∈ Set.Icc ((j : ℝ) / 208) (((j : ℝ) + 1) / 208) := by
-    simp only [Set.mem_Icc, max_le_iff, le_min_iff]
-    constructor <;> grind
-  simp only [Set.indicator_apply, hc]
-  split_ifs <;> simp_all
+  simp only [ind, Set.indicator_apply, Set.mem_Icc, max_le_iff, le_min_iff]
+  split_ifs <;> grind
 
 theorem integral_prod (i j : ℕ) (x : ℝ) :
     ∫ t, ind i t * ind j (x - t) = Lam (x - ((i : ℝ) + (j : ℝ) + 1) / 208) := by
@@ -110,16 +102,10 @@ theorem gf_support (t : ℝ) (ht : gf t ≠ 0) : t ∈ Set.Icc (0 : ℝ) 1 := by
   intro j hj
   rw [Finset.mem_range] at hj
   have hj' : (j : ℝ) + 1 ≤ 208 := by exact_mod_cast hj
-  have : ind j t = 0 := by
-    unfold ind
-    rw [Set.indicator_of_notMem]
-    intro hm
-    apply hn
-    constructor
-    · have : (0 : ℝ) ≤ (j : ℝ) / 208 := by positivity
-      linarith [hm.1]
-    · linarith [hm.2]
-  rw [this, mul_zero]
+  unfold ind
+  rw [Set.indicator_of_notMem, mul_zero]
+  intro hm
+  exact hn ⟨le_trans (by positivity) hm.1, hm.2.trans (by linarith)⟩
 
 theorem gf_zero (t : ℝ) (ht : t ∉ Set.Icc (0 : ℝ) 1) : gf t = 0 := by
   by_contra h
@@ -147,11 +133,11 @@ theorem conv_outside (x : ℝ) (hx : x ∉ Set.Icc (0 : ℝ) 2) : (gf ⋆ gf) x 
 
 theorem gf_integrable : Integrable gf := by
   unfold gf
-  exact integrable_finset_sum _ (fun j _ => (integrable_ind j).const_mul _)
+  exact integrable_finsetSum _ (fun j _ => (integrable_ind j).const_mul _)
 
 theorem gf_integral : ∫ t, gf t = 1 := by
   unfold gf
-  rw [integral_finset_sum _ (fun j _ => (integrable_ind j).const_mul _)]
+  rw [integral_finsetSum _ (fun j _ => (integrable_ind j).const_mul _)]
   simp only [integral_const_mul, integral_ind, cc]
   rw [← Finset.sum_mul, ← Finset.sum_div, ← Finset.mul_sum]
   have hS : (S : ℝ) = ∑ j ∈ Finset.range 208, (w j : ℝ) := by unfold S; push_cast; rfl
@@ -174,17 +160,17 @@ theorem conv_eq (x : ℝ) :
     intro j _
     ring
   simp_rw [h1]
-  rw [integral_finset_sum]
+  rw [integral_finsetSum]
   · apply Finset.sum_congr rfl
     intro i _
-    rw [integral_finset_sum]
+    rw [integral_finsetSum]
     · apply Finset.sum_congr rfl
       intro j _
       rw [integral_const_mul, integral_prod]
     · intro j _
       exact (integrable_prod i j x).const_mul _
   · intro i _
-    exact integrable_finset_sum _ (fun j _ => (integrable_prod i j x).const_mul _)
+    exact integrable_finsetSum _ (fun j _ => (integrable_prod i j x).const_mul _)
 
 /-- Coefficient of the hat centred at `m/208`. -/
 noncomputable def D (m : ℕ) : ℝ :=
@@ -211,11 +197,9 @@ theorem reindex (x : ℝ) :
 
 theorem partition (x : ℝ) (h0 : 0 ≤ x) (h2 : x ≤ 2) :
     ∑ m ∈ Finset.range 419, Lam (x - (m : ℝ) / 208) = 1 / 208 := by
-  obtain ⟨q, hq⟩ : ∃ q : ℕ, q = ⌊x * 208⌋₊ := ⟨_, rfl⟩
-  have hq1 : (q : ℝ) ≤ x * 208 := by
-    rw [hq]; exact Nat.floor_le (by positivity)
-  have hq2 : x * 208 < (q : ℝ) + 1 := by
-    rw [hq]; exact Nat.lt_floor_add_one _
+  let q := ⌊x * 208⌋₊
+  have hq1 : (q : ℝ) ≤ x * 208 := Nat.floor_le (by positivity)
+  have hq2 : x * 208 < (q : ℝ) + 1 := Nat.lt_floor_add_one _
   have hq3 : q ≤ 416 := by
     have : (q : ℝ) ≤ 416 := by linarith
     exact_mod_cast this
@@ -242,11 +226,8 @@ theorem partition (x : ℝ) (h0 : 0 ≤ x) (h2 : x ≤ 2) :
   rw [← Finset.sum_subset hsub hzero, Finset.sum_pair (by omega : q ≠ q + 1)]
   unfold Lam
   push_cast
-  have ha : |x - (q : ℝ) / 208| = x - (q : ℝ) / 208 := abs_of_nonneg (by linarith)
-  have hb : |x - ((q : ℝ) + 1) / 208| = ((q : ℝ) + 1) / 208 - x := by
-    rw [abs_of_nonpos (by linarith)]
-    ring
-  rw [ha, hb, max_eq_right (by linarith), max_eq_right (by linarith)]
+  rw [abs_of_nonneg (by linarith), abs_of_nonpos (by linarith),
+    max_eq_right (by linarith), max_eq_right (by linarith)]
   ring
 
 theorem D_bound (m : ℕ) (hm : m ∈ Finset.range 419) : D m ≤ 157.0192 := by
