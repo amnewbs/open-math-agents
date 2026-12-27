@@ -3,9 +3,9 @@ import FormalConjectures.Paper.BurningNumberConjecture
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/794b3f8fb8f260c1f74bc8d4e312ed0ee492720f/proofs/BurningNumberConjecture.burning_number_conjecture.variants.path.lean (via LTS Wiki)
 -- Source: https://arxiv.org/pdf/1507.06524#page=7 (Theorem 10)
 
-/-!
+/-
 Bonato, Janssen and Roshanbin, "How to burn a graph" (BJR16), Theorem 10.
-As in the incumbent and jacklarmer's earlier proof, cover the path by square
+Following @Brian-Otten and @jacklarmer, cover the path by square
 blocks, reversing the radii and clipping the last centre. We also reuse the
 walk lower bound, ceiling equivalence and natural square-root estimates.
 
@@ -21,7 +21,7 @@ open SimpleGraph BurningNumberConjecture Finset
 
 theorem OMA.solution : type_of% @BurningNumberConjecture.burning_number_conjecture.variants.path := by
   intro n hn
-  let P := pathGraph n
+  set P := pathGraph n
   have hdl {a b : Fin n} (p : P.Walk a b) : a.1 ≤ b + p.length ∧ b.1 ≤ a + p.length := by
     induction p <;> simp
     grind [pathGraph_adj]
@@ -36,8 +36,8 @@ theorem OMA.solution : type_of% @BurningNumberConjecture.burning_number_conjectu
   let k := ⌈Real.sqrt n⌉₊
   have hc (t : ℕ) : k ≤ t ↔ n ≤ t ^ 2 := by
     rw [Nat.ceil_le, Real.sqrt_le_left t.cast_nonneg]; norm_cast
-  have hcov : k ∈ {j | ∃ x : Fin j → Fin n, IsBurningSequence P x} := by
-    let c (i : Fin k) : Fin n := ⟨min (i.rev * i.rev + i.rev) (n - 1), by omega⟩
+  refine IsLeast.csInf_eq ⟨?_, ?_⟩
+  · let c (i : Fin k) : Fin n := ⟨min (i.rev * i.rev + i.rev) (n - 1), by omega⟩
     use c; intro v
     let r : Fin k := ⟨v.1.sqrt, Nat.sqrt_lt'.2 (v.2.trans_le ((hc k).1 le_rfl))⟩
     use r.rev, pathGraph_preconnected n _ _
@@ -49,15 +49,14 @@ theorem OMA.solution : type_of% @BurningNumberConjecture.burning_number_conjectu
       rw [SimpleGraph.dist_comm]
       simp [c, r] at t ⊢; omega
     simp; omega
-  refine le_antisymm (Nat.sInf_le hcov) (le_csInf ⟨k, hcov⟩ ?_)
   rintro m ⟨x, hx⟩
   apply (hc m).2
   let f (z : Fin m × Fin m) := (x (min z.1 z.2)).1 + z.2.1 - z.1.1
   have sub : range n ⊆ univ.image f := fun v hv => by
     obtain ⟨i, h, hi⟩ := hx ⟨v, mem_range.1 hv⟩
     have ⟨p, hp⟩ := h.exists_walk_length_eq_dist
-    have bh := hdl p
-    simp at bh
+    have := hdl p
+    simp at this
     let a : Fin m := ⟨i.1 + ((x i).1 - v), by omega⟩
     let b : Fin m := ⟨i.1 + (v - (x i).1), by omega⟩
     refine mem_image.2 ⟨(a, b), mem_univ _, ?_⟩

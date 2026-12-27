@@ -11,6 +11,9 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Tactic
 
+/- Biernacki (1928), Fejér-gap case. Adapted from the merged proof by
+@connoranderson and subsequent contributors including @LordMike and @caa1982.
+https://github.com/lefttosolve2/open-math-agents/blob/ba960a86ed4cf160e08d41d570a9dc91459821cf/proofs/Erdos517.erdos_517.variants.fejer.lean -/
 namespace OMA.E517
 open Filter Polynomial Real
 open scoped BigOperators Polynomial ComplexConjugate
@@ -25,8 +28,7 @@ lemma coeff_peel (m j : ℕ) (P : ℂ[X]) : (peel m P).coeff j = (1 - (j : ℂ) 
   | succ j => simp only [peel, coeff_sub, coeff_C_mul, coeff_X_mul, coeff_derivative, Nat.cast_add, Nat.cast_one, div_eq_mul_inv]; ring
 
 lemma refl_id (a z : ℂ) : ‖1 - conj a * z‖ ^ 2 - ‖z - a‖ ^ 2 = (‖a‖ ^ 2 - 1) * (‖z‖ ^ 2 - 1) := by
-  simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
-    Complex.one_re, Complex.one_im, Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im]; ring
+  simp [Complex.sq_norm, Complex.normSq_apply]; ring
 
 lemma ext_deriv_ne {Q : ℂ[X]} (hdeg : 0 < Q.degree) (hroot : ∀ w : ℂ, 1 < ‖w‖ → Q.eval w ≠ 0) {z : ℂ} (hz : 1 < ‖z‖) :
     Q.derivative.eval z ≠ 0 := fun heval => by
@@ -103,8 +105,13 @@ lemma mahler_deriv_le (P : ℂ[X]) : P.derivative.mahlerMeasure ≤ (P.natDegree
         (natDegree_C_mul (neg_ne_zero.2 hca)).trans ((natDegree_X_sub_C _).trans (natDegree_X_sub_C a).symm),
         fun z hz => by simpa [G, hca, sub_ne_zero] using fun he : z = (conj a)⁻¹ => by rw [he, norm_inv, Complex.norm_conj] at hz; exact hz.not_ge (inv_le_one_of_one_le₀ ha1.le),
         fun z hz => by
-          simpa only [hev, eval_sub, eval_X, eval_C] using le_of_sq_le_sq (by linarith [refl_id a z, mul_nonneg (by nlinarith [sq_nonneg (‖a‖ - 1)] : 0 ≤ ‖a‖ ^ 2 - 1) (by nlinarith [sq_nonneg (‖z‖ - 1)] : 0 ≤ ‖z‖ ^ 2 - 1)]) (norm_nonneg _),
-        fun z hz => by simpa only [hev, eval_sub, eval_X, eval_C] using (by have := refl_id a z; rw [hz] at this; nlinarith [norm_nonneg (1 - conj a * z), norm_nonneg (z - a)] : ‖1 - conj a * z‖ = ‖z - a‖)⟩
+          rw [hev, eval_sub, eval_X, eval_C, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
+            ← sub_nonneg, refl_id]
+          exact mul_nonneg (sub_nonneg.2 (one_le_pow₀ ha1.le)) (sub_nonneg.2 (one_le_pow₀ hz.le)),
+        fun z hz => by
+          rw [hev, eval_sub, eval_X, eval_C, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
+            ← sub_eq_zero, refl_id, hz]
+          ring⟩
     have factors : ∀ s : Multiset ℂ, ∃ G, DiskCmp ((s.map (X - C ·)).prod) G := fun s => by
       induction s using Multiset.induction_on with
       | empty => simpa using (⟨_, cons 1 one_ne_zero⟩ : ∃ G, DiskCmp (C (1 : ℂ)) G)
@@ -141,21 +148,19 @@ lemma mahler_deriv_le (P : ℂ[X]) : P.derivative.mahlerMeasure ≤ (P.natDegree
 lemma peel_contract (m : ℕ) (P : ℂ[X]) (hm : 0 < m) (hp : P.natDegree ≤ m) : (peel m P).mahlerMeasure ≤ P.mahlerMeasure := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
   have hne : ((d : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero d
-  have hself : (peel (d + 1) P).coeff (d + 1) = 0 := by simp [coeff_peel, hne]
   have hdeg : (peel (d + 1) P).natDegree ≤ d := natDegree_le_iff_coeff_eq_zero.2 fun j hj => by
     rcases eq_or_lt_of_le (Nat.succ_le_of_lt hj) with rfl | he
-    · exact hself
+    · simp [coeff_peel, hne]
     · rw [coeff_peel, coeff_eq_zero_of_natDegree_lt (hp.trans_lt he), mul_zero]
   have hrefl : (P.reflect (d + 1)).derivative = C ((d + 1 : ℕ) : ℂ) * (peel (d + 1) P).reflect d := by
-    ext j; rw [coeff_derivative, coeff_C_mul, coeff_reflect, coeff_reflect, coeff_peel]
+    ext j; rw [coeff_derivative, coeff_C_mul, coeff_reflect, coeff_reflect]
     by_cases hj : j ≤ d
-    · rw [revAt_le hj, revAt_le (Nat.succ_le_succ hj), Nat.succ_sub_succ_eq_sub]
+    · rw [coeff_peel, revAt_le hj, revAt_le (Nat.succ_le_succ hj), Nat.succ_sub_succ_eq_sub]
       simp only [Nat.cast_add, Nat.cast_one, Nat.cast_sub hj]; field_simp; ring
     · have hj' : d < j := Nat.lt_of_not_ge hj
-      rw [revAt_eq_self_of_lt hj', revAt_eq_self_of_lt (Nat.succ_lt_succ hj'), coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hp (by omega)), zero_mul]
-      rcases eq_or_lt_of_le (Nat.succ_le_of_lt hj') with rfl | he
-      · simp [hne]
-      · simp [coeff_eq_zero_of_natDegree_lt (hp.trans_lt he)]
+      rw [revAt_eq_self_of_lt hj', revAt_eq_self_of_lt (Nat.succ_lt_succ hj'),
+        coeff_eq_zero_of_natDegree_lt (hp.trans_lt (Nat.succ_lt_succ hj')),
+        coeff_eq_zero_of_natDegree_lt (hdeg.trans_lt hj'), zero_mul, mul_zero]
   have hH : (P.reflect (d + 1)).natDegree ≤ d + 1 := natDegree_reflect_le.trans (max_le le_rfl hp)
   have h := (mahler_deriv_le (P.reflect (d + 1))).trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hH : ((P.reflect (d + 1)).natDegree : ℝ) ≤ (d + 1 : ℕ)) (P.reflect (d + 1)).mahlerMeasure_nonneg)
   rw [hrefl, mahlerMeasure_mul, mahlerMeasure_const, Complex.norm_natCast, mahler_reflect d _ hdeg, mahler_reflect _ P hp] at h
@@ -212,16 +217,15 @@ lemma trunc_lower {a : ℕ → ℂ} {n : ℕ → ℕ} (hn : HasFejerGaps n) (s N
   have hA : 0 ≤ A := by dsimp [A]; positivity
   have hrec : (∏ i ∈ I, F i)⁻¹ ≤ exp (A * ∑' i, (n i : ℝ)⁻¹) := by
     rw [← Finset.prod_inv_distrib]
-    calc _ = ∏ i ∈ I, (n i : ℝ) / ((n i : ℝ) - n s) := Finset.prod_congr rfl fun i hiI => by
-            have hi0 : (n i : ℝ) ≠ 0 := by exact_mod_cast (hp.trans (hi i hiI)).ne'
-            dsimp [F]; rw [show 1 - (n s : ℝ) / n i = ((n i : ℝ) - n s) / n i by rw [sub_div, div_self hi0], inv_div]
-      _ ≤ ∏ i ∈ I, (1 + A * (n i : ℝ)⁻¹) := Finset.prod_le_prod (fun i h => div_nonneg (by positivity) (sub_nonneg.2 (by exact_mod_cast (hi i h).le))) fun i h => by
-            have hgap : (n s : ℝ) + 1 ≤ n i := by exact_mod_cast Nat.succ_le_of_lt (hi i h)
-            have hd : 0 < (n i : ℝ) - n s := by linarith
-            have hN' : 0 < (n i : ℝ) := by exact_mod_cast hp.trans (hi i h)
-            have hfac : (n i : ℝ) ≤ ((n s : ℝ) + 1) * ((n i : ℝ) - n s) := by nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) (n s)) (sub_nonneg.2 hgap)]
-            have hp' : (n s : ℝ) / ((n i : ℝ) - n s) ≤ A / n i := (div_le_div_iff₀ hd hN').2 (by dsimp [A]; nlinarith [mul_le_mul_of_nonneg_left hfac (Nat.cast_nonneg (α := ℝ) (n s))])
-            rw [show (n i : ℝ) / ((n i : ℝ) - n s) = 1 + n s / ((n i : ℝ) - n s) by field_simp [hd.ne']; ring, ← div_eq_mul_inv]; linarith
+    calc _ ≤ ∏ i ∈ I, (1 + A * (n i : ℝ)⁻¹) := by
+            refine Finset.prod_le_prod (fun i h => (inv_pos.2 (hF i h)).le) fun i h => ?_
+            apply (inv_le_iff_one_le_mul₀ (hF i h)).2
+            have gap : (n s : ℝ) + 1 ≤ n i := by exact_mod_cast Nat.succ_le_of_lt (hi i h)
+            have pos : (0 : ℝ) < n i := by linarith
+            -- With t = n i and u = n s, multiplying by t² leaves u²(t-u-1).
+            dsimp [F, A]
+            field_simp
+            nlinarith [mul_nonneg (sq_nonneg (n s : ℝ)) (sub_nonneg.2 gap)]
       _ ≤ exp (∑ i ∈ I, A * (n i : ℝ)⁻¹) := prod_one_add_le_exp_sum I fun _ => mul_nonneg hA (by positivity)
       _ ≤ _ := by rw [← Finset.mul_sum]; exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (hn.2.sum_le_tsum I fun _ _ => by positivity) hA)
   have hfac : 1 / exp (A * ∑' i, (n i : ℝ)⁻¹) ≤ ∏ i ∈ I, F i :=
@@ -240,8 +244,8 @@ lemma entire {a : ℕ → ℂ} {n : ℕ → ℕ} {f : ℂ → ℂ} (hf : ∀ z, 
     fun k w hw => by rw [norm_mul, norm_pow]; exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (by simpa [Metric.mem_ball] using hw : ‖w‖ < r).le _) (norm_nonneg _)
 
 lemma main : type_of% @Erdos517.erdos_517.variants.fejer := fun {f n} hn {a} ha hf w => by
-  by_contra hfin
-  have hS : {x : ℂ | f x = w}.Finite := Classical.not_not.1 hfin
+  intro hS
+  change {x : ℂ | f x = w}.Finite at hS
   obtain ⟨R, hR⟩ := hS.isBounded.exists_norm_le
   let g := fun z : ℂ => f z - w
   have hg : Differentiable ℂ g := (entire hf).sub (differentiable_const w)
@@ -308,18 +312,13 @@ lemma main : type_of% @Erdos517.erdos_517.variants.fejer := fun {f n} hn {a} ha 
     have hlow := trunc_lower (a := a) hn (m + 1) N hp hhigh w r hr0.le
     have : 2 * c * r ^ n (m + 1) ≤ (trunc a n w r N).mahlerMeasure := by dsimp [c]; linarith
     linarith [this.trans hupN]
-  have he : n (m + 1) = m + (n (m + 1) - (m + 1)) + 1 := by omega
-  refine (show ∀ᶠ r : ℝ in atTop, False by
-    filter_upwards [hupper, hlower, eventually_ge_atTop (1 : ℝ), eventually_gt_atTop (C / c)] with r hU hL hr hrC
-    have hr0 : 0 < r := zero_lt_one.trans_le hr
-    have hlarge : C * r ^ m < c * r ^ n (m + 1) :=
-      calc C * r ^ m < (r * c) * r ^ m := mul_lt_mul_of_pos_right ((div_lt_iff₀ hc).1 hrC) (pow_pos hr0 _)
-        _ ≤ ((r * c) * r ^ m) * r ^ (n (m + 1) - (m + 1)) := by
-            simpa only [mul_one] using mul_le_mul_of_nonneg_left (one_le_pow₀ hr) (by positivity)
-        _ = c * r ^ n (m + 1) := by
-            conv_rhs => rw [he, pow_succ, pow_add]
-            ring
-    exact (hL.trans hU).not_gt hlarge).exists.elim fun _ h => h
+  obtain ⟨r, ⟨hU, hL⟩, hr, hC⟩ :=
+    ((hupper.and hlower).and ((eventually_ge_atTop 1).and (eventually_gt_atTop (C / c)))).exists
+  apply (hL.trans hU).not_gt
+  calc C * r ^ m < r * c * r ^ m :=
+        mul_lt_mul_of_pos_right ((div_lt_iff₀ hc).1 hC) (pow_pos (zero_lt_one.trans_le hr) _)
+    _ = c * r ^ (m+1) := by rw [pow_succ]; ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hr hbig) hc.le
 
 end
 end OMA.E517
