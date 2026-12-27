@@ -3,7 +3,7 @@ import FormalConjectures.ErdosProblems.«173»
 -- Problem: Erdős Problem 173 — equilateral exception
 -- Credit: @luciusacarr (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
-/-!
+/-
 Colour the plane in alternating horizontal half-open strips of height √3/2.
 A unit equilateral triangle has no monochromatic copy.
 -/
@@ -35,12 +35,11 @@ theorem compare_floor (a b : ℝ) (hpar : Even ⌊a / hh⌋ ↔ Even ⌊b / hh�
   · rw [h] at hx hx'
     nlinarith [(by linarith : x - y < 1), (by linarith : -1 < x - y)]
   · simp only [Int.even_iff] at hpar
-    rcases (show ⌊x⌋ + 2 ≤ ⌊y⌋ ∨ ⌊y⌋ + 2 ≤ ⌊x⌋ by omega) with hc | hc
-    · have h' : (⌊x⌋ : ℝ) + 2 ≤ ⌊y⌋ := by exact_mod_cast hc
-      have : x - y < -1 := by linarith
+    have gap : (⌊x⌋ : ℝ) + 2 ≤ ⌊y⌋ ∨ (⌊y⌋ : ℝ) + 2 ≤ ⌊x⌋ := by norm_cast; omega
+    rcases gap with h' | h'
+    · have : x - y < -1 := by linarith
       nlinarith
-    · have h' : (⌊y⌋ : ℝ) + 2 ≤ ⌊x⌋ := by exact_mod_cast hc
-      have : 1 < x - y := by linarith
+    · have : 1 < x - y := by linarith
       nlinarith
 
 theorem no_three (a b c : ℝ) (hab : Even ⌊a / hh⌋ ↔ Even ⌊b / hh⌋)
@@ -61,11 +60,9 @@ theorem dist_eq_one_iff (p q : ℝ²) :
 /-- Three points at pairwise distance one: the vertical differences have squares summing to 3/2. -/
 theorem vertical (p q r : ℝ²) (h1 : dist p q = 1) (h2 : dist q r = 1) (h3 : dist p r = 1) :
     (p 1 - q 1) ^ 2 + (q 1 - r 1) ^ 2 + (p 1 - r 1) ^ 2 = 3 / 2 := by
-  have e1 := (dist_eq_one_iff p q).1 h1
-  have e2 := (dist_eq_one_iff q r).1 h2
-  have e3 := (dist_eq_one_iff p r).1 h3
-  linear_combination (1 / 2 + (p 1 - q 1) * (q 1 - r 1) - (p 0 - q 0) * (q 0 - r 0)) * (e3 - e1 - e2) +
-    2 * (q 0 - r 0) ^ 2 * e1 + 2 * (1 - (p 1 - q 1) ^ 2) * e2
+  rw [dist_eq_one_iff] at h1 h2 h3
+  linear_combination (1 / 2 + (p 1 - q 1) * (q 1 - r 1) - (p 0 - q 0) * (q 0 - r 0)) * (h3 - h1 - h2) +
+    2 * (q 0 - r 0) ^ 2 * h1 + 2 * (1 - (p 1 - q 1) ^ 2) * h2
 
 /-- The colouring. -/
 noncomputable def col (p : ℝ²) : Fin 2 := if Even ⌊p 1 / hh⌋ then 0 else 1
@@ -83,17 +80,14 @@ theorem dd : dist (pts 0) (pts 1) = 1 ∧ dist (pts 1) (pts 2) = 1 ∧ dist (pts
 theorem indep : AffineIndependent ℝ pts := by
   unfold pts
   rw [affineIndependent_iff_not_collinear_set]
-  intro hcol
-  rw [collinear_iff_of_mem (p₀ := (!₂[0, 0] : ℝ²)) (by simp)] at hcol
-  obtain ⟨v, hv⟩ := hcol
-  obtain ⟨r1, hr1⟩ := hv (!₂[1, 0]) (by simp)
-  obtain ⟨r2, hr2⟩ := hv (!₂[1 / 2, hh]) (by simp)
-  have a0 := congrFun (congrArg (fun p : ℝ² => (p : Fin 2 → ℝ)) hr1) 0
-  have a1 := congrFun (congrArg (fun p : ℝ² => (p : Fin 2 → ℝ)) hr1) 1
-  have b1 := congrFun (congrArg (fun p : ℝ² => (p : Fin 2 → ℝ)) hr2) 1
-  simp at a0 a1 b1
-  have hv1 := a1.resolve_left (by intro h; simp [h] at a0)
-  simp [hv1, hh_pos.ne'] at b1
+  -- On a line one distance is the sum of the other two.
+  change ¬ Collinear ℝ ({pts 0, pts 1, pts 2} : Set ℝ²)
+  intro h
+  have H := h.wbtw_or_wbtw_or_wbtw
+  rw [← dist_add_dist_eq_iff, ← dist_add_dist_eq_iff, ← dist_add_dist_eq_iff,
+    dist_comm (pts 2) (pts 0), dist_comm (pts 1) (pts 0), dist_comm (pts 2) (pts 1),
+    dd.1, dd.2.1, dd.2.2] at H
+  norm_num at H
 
 end OMA
 
