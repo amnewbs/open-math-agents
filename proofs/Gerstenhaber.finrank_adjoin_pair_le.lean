@@ -9,7 +9,10 @@ open Submodule (liftQ mem_span_singleton mem_sup mem_top smul_mem span subset_sp
 open LinearMap (coe_mk ker mem_ker ofAEval range)
 open Module
 
-/-!
+/-
+Adapted from @TheWaler and subsequent Left to Solve contributors.
+https://github.com/lefttosolve2/open-math-agents/blob/face09be5f0a084cbf1282ee22026858f59d8303/proofs/Gerstenhaber.finrank_adjoin_pair_le.lean
+
 # Proof of Gerstenhaber's Theorem (`dim K[A, B] ≤ n`)
 
 We prove Gerstenhaber's theorem (`Gerstenhaber.finrank_adjoin_pair_le`) over an arbitrary field `K`
@@ -442,11 +445,7 @@ private lemma finrank_adjoin_le_of_equiv_directSum_pow
     rw [h1, h2, finrank_directSum]
   omega
 
-private lemma finrank_pi_eq_sum {K : Type*} [Field K] {I : Type*} [Fintype I]
-    (V : I → Type*) [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)] [∀ i, Module.Finite K (V i)] :
-    finrank K (∀ i, V i) = ∑ i, finrank K (V i) := by
-  have : ∀ i, Module.Free K (V i) := fun i => Module.Free.of_divisionRing K (V i)
-  exact finrank_pi_fintype K
+
 
 private lemma finrank_adjoin_end_le
     {K M : Type*} [Field K] [AddCommGroup M] [Module K M] [Module.Finite K M]
@@ -470,21 +469,13 @@ private lemma finrank_adjoin_end_le
   have hmem_W : ∀ (i : I) (m : M), m ∈ W i ↔ aeval a (p i ^ e i) m = 0 := by
     intro i m
     change p i ^ e i • Module.AEval'.of a m = 0 ↔ _
-    constructor
-    · intro h
-      have := congrArg (Module.AEval'.of a).symm h
-      simpa using this
-    · intro h
-      apply (Module.AEval'.of a).symm.injective
-      simpa using h
+    rw [← (Module.AEval'.of a).symm.injective.eq_iff]
+    simp
   have hW_comm_inv : ∀ (i : I) (f : Module.End K M), Commute a f → ∀ m ∈ W i, f m ∈ W i := by
     intro i f haf m hm
     rw [hmem_W] at hm ⊢
-    have hcf : Commute (aeval a (p i ^ e i)) f := aeval_commute haf (p i ^ e i)
-    have h1 : (aeval a (p i ^ e i) * f) m = (f * aeval a (p i ^ e i)) m :=
-      congrArg (fun g => g m) hcf.eq
     change (aeval a (p i ^ e i) * f) m = 0
-    rw [h1, Module.End.mul_apply, hm, map_zero]
+    rw [(aeval_commute haf (p i ^ e i)).eq, Module.End.mul_apply, hm, map_zero]
   have ha_inv : ∀ i : I, ∀ m ∈ W i, a m ∈ W i := fun i => hW_comm_inv i a (Commute.refl a)
   have hb_inv : ∀ i : I, ∀ m ∈ W i, b m ∈ W i := fun i => hW_comm_inv i b hab
   let ai : ∀ i : I, Module.End K (W i) := fun i => a.restrict (ha_inv i)
@@ -574,55 +565,31 @@ private lemma finrank_adjoin_end_le
           (DFinsupp.sum_eq_sum_fintype _ fun _ => rfl)
       have h2 := congrArg (Module.AEval'.of a).symm h1
       simpa [map_sum] using h2
-    have hfg_i : ∀ i : I, f.1 ((Module.AEval'.of a).symm ((u i : T i) : Ma)) =
-        g.1 ((Module.AEval'.of a).symm ((u i : T i) : Ma)) := by
-      intro i
-      have hmem : (Module.AEval'.of a).symm ((u i : T i) : Ma) ∈ W i := by
-        change Module.AEval'.of a ((Module.AEval'.of a).symm ((u i : T i) : Ma)) ∈ T i
-        simp
-      exact congrArg (fun h => ((h i).1 ⟨(Module.AEval'.of a).symm ((u i : T i) : Ma), hmem⟩ : M)) hfg
     rw [hm_eq, map_sum, map_sum]
-    exact sum_congr rfl fun i _ => hfg_i i
-  have hpi_fin : finrank K (∀ i : I, S i) =
-      ∑ i : I, finrank K (S i) :=
-    finrank_pi_eq_sum (fun i => S i)
-  have hM_fin : finrank K M = ∑ i : I, finrank K (W i) := by
-    have h1 : finrank K M = finrank K Ma := (Module.AEval'.of a).finrank_eq
-    have h2 : finrank K Ma = finrank K (⨁ i : I, T i) :=
-      ((LinearEquiv.ofBijective (DirectSum.coeLinearMap T) hInt).symm.restrictScalars K).finrank_eq
-    have : ∀ i : I, Module.Finite K (T i) := fun i =>
-      Module.Finite.of_injective ((T i).restrictScalars K).subtype Subtype.val_injective
-    have : ∀ i : I, Module.Free K (T i) := fun _ => Module.Free.of_divisionRing K _
-    have hTW : ∀ i : I, finrank K (T i) = finrank K (W i) := fun i =>
-      ((Module.AEval'.of a).ofSubmodule' ((T i).restrictScalars K)).finrank_eq.symm
-    rw [h1, h2, finrank_directSum]
-    exact sum_congr rfl fun i _ => hTW i
-  calc
-    finrank K (adjoin K ({a, b} : Set (Module.End K M)))
-        ≤ finrank K (∀ i : I, S i) :=
-          LinearMap.finrank_le_finrank_of_injective hΦ_inj
-    _ = ∑ i : I, finrank K (S i) := hpi_fin
-    _ ≤ ∑ i : I, finrank K (W i) := Finset.sum_le_sum fun i _ => hcomp_bound i
-    _ = finrank K M := hM_fin.symm
+    refine sum_congr rfl fun i _ => ?_
+    let x : W i := ⟨(Module.AEval'.of a).symm ((u i : T i) : Ma), by
+      change Module.AEval'.of a ((Module.AEval'.of a).symm ((u i : T i) : Ma)) ∈ T i
+      simp⟩
+    exact congrArg (fun h => ((h i).1 x : M)) hfg
+  have : ∀ i, Module.Free K (S i) := fun i => Module.Free.of_divisionRing K (S i)
+  have : ∀ i, Module.Finite K (T i) := fun i =>
+    Module.Finite.of_injective ((T i).restrictScalars K).subtype Subtype.val_injective
+  have : ∀ i, Module.Free K (T i) := fun _ => Module.Free.of_divisionRing K _
+  refine (LinearMap.finrank_le_finrank_of_injective hΦ_inj).trans ?_
+  rw [finrank_pi_fintype, (Module.AEval'.of a).finrank_eq,
+    ((LinearEquiv.ofBijective (DirectSum.coeLinearMap T) hInt).symm.restrictScalars K).finrank_eq,
+    finrank_directSum]
+  exact Finset.sum_le_sum fun i _ => (hcomp_bound i).trans_eq
+    ((Module.AEval'.of a).ofSubmodule' ((T i).restrictScalars K)).finrank_eq
 
 private lemma finrank_adjoin_pair_le_main {K : Type*} [Field K] {n : ℕ}
     (A B : Matrix (Fin n) (Fin n) K) (hAB : Commute A B) :
     finrank K (adjoin K {A, B}) ≤ n := by
-  let e : Matrix (Fin n) (Fin n) K ≃ₐ[K] Module.End K (Fin n → K) :=
-    AlgEquiv.ofLinearEquiv Matrix.toLin' Matrix.toLin'_one Matrix.toLin'_mul
-  have hab : Commute (e A) (e B) := hAB.map e
-  have hmap : Subalgebra.map e.toAlgHom (adjoin K ({A, B} : Set (Matrix (Fin n) (Fin n) K))) =
-      adjoin K ({e A, e B} : Set (Module.End K (Fin n → K))) := by
-    rw [AlgHom.map_adjoin, Set.image_pair]
-    rfl
-  have hfin_eq : finrank K (adjoin K ({A, B} : Set (Matrix (Fin n) (Fin n) K))) =
-      finrank K (adjoin K ({e A, e B} : Set (Module.End K (Fin n → K)))) := by
-    rw [← hmap]
-    exact ((adjoin K ({A, B} : Set (Matrix (Fin n) (Fin n) K))).equivMapOfInjective
-      e.toAlgHom e.injective).toLinearEquiv.finrank_eq
-  rw [hfin_eq]
-  have hle := finrank_adjoin_end_le (e A) (e B) hab
-  simpa [finrank_fin_fun] using hle
+  let e : Matrix (Fin n) (Fin n) K ≃ₐ[K] Module.End K (Fin n → K) := Matrix.toLinAlgEquiv'
+  rw [((adjoin K {A, B}).equivMapOfInjective e.toAlgHom e.injective).toLinearEquiv.finrank_eq,
+    AlgHom.map_adjoin, Set.image_pair]
+  change finrank K (adjoin K {e A, e B}) ≤ n
+  simpa [finrank_fin_fun] using finrank_adjoin_end_le (e A) (e B) (hAB.map e)
 
 end GerstenhaberProof
 

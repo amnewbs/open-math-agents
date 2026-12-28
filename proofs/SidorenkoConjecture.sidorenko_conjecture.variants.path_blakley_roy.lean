@@ -4,7 +4,8 @@ import FormalConjectures.Wikipedia.SidorenkoConjecture
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/a17f7792f170d5775e6ffc9ea53dc3a0b49373c1/proofs/SidorenkoConjecture.sidorenko_conjecture.variants.path_blakley_roy.lean (via LTS Wiki)
 -- Source: Blakley and Roy, A Hölder type inequality for symmetric matrices with nonnegative entries (1965)
 -- Source: https://homepages.math.uic.edu/~mubayi/papers/counting-treesNov22.2.pdf
-/-!
+/-
+Adapted from the merged proof by @LordMike and subsequent contributors, including @prestoncoleman96 and @para1lel.
 A refinement of Blakley–Roy by degree-weighted logarithms. Write D for
 the sum of degrees and H for the sum of d log d. For every a > 0 the
 number of walks of length m+1 is at least a^m (D + m(H - D log a)).
@@ -35,19 +36,17 @@ private lemma count (k : ℕ) [DecidableRel (pathGraph (k+1)).Adj] :
     | succ m ih =>
       intro x
       rw [card_eq_sum_card_fiberwise (f := fun f => f (Fin.succ 0)) (t := G.neighborFinset x) fun f hf => by
-        simp only [mem_coe, mem_filter, mem_univ, true_and, mem_neighborFinset] at hf ⊢
+        simp at hf ⊢
         rw [← hf.2]; exact hf.1 0]
       refine sum_congr rfl fun y hy => ?_
       rw [← ih y]; rw [mem_neighborFinset] at hy
       refine card_nbij' Fin.tail (Fin.cons (α := fun _ => W) x) ?_ ?_ ?_ ?_
-      · intro f hf; simp only [coe_filter, mem_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hf ⊢
-        exact ⟨fun i => by simpa only [Fin.tail, ← Fin.succ_castSucc] using hf.1.1 i.succ, hf.2⟩
-      · intro g hg; simp only [coe_filter, mem_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hg ⊢
-        refine ⟨⟨Fin.cases (by simp [hg.2, hy]) fun j => by simpa only [← Fin.succ_castSucc, Fin.cons_succ] using hg.1 j, rfl⟩,
+      all_goals intro g hg; simp only [coe_filter, mem_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hg ⊢
+      · exact ⟨fun i => by simpa only [Fin.tail, ← Fin.succ_castSucc] using hg.1.1 i.succ, hg.2⟩
+      · refine ⟨⟨Fin.cases (by simp [hg.2, hy]) fun j => by simpa only [← Fin.succ_castSucc, Fin.cons_succ] using hg.1 j, rfl⟩,
           by simp [hg.2]⟩
-      · intro f hf; simp only [coe_filter, mem_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hf
-        rw [← hf.1.2]; exact Fin.cons_self_tail f
-      · intro g _; funext i; simp [Fin.tail]
+      · rw [← hg.1.2]; exact Fin.cons_self_tail g
+      · funext i; simp [Fin.tail]
   have e : (pathGraph (k + 1) →g G) ≃ {f : Fin (k + 1) → W // P k f} :=
     ⟨fun φ => ⟨φ, fun i => φ.map_adj (by rw [pathGraph_adj]; left; simp)⟩,
      fun f => ⟨f.1, fun {u v} h => by
@@ -71,11 +70,9 @@ private lemma positive (m : ℕ) (x : W) (h : 0 < G.degree x) : 0 < walks G m x 
   induction m generalizing x with
   | zero => simp [walks]
   | succ m ih =>
-    rw [← card_neighborFinset_eq_degree, card_pos] at h
-    obtain ⟨y,hy⟩ := h
-    exact (ih y (by rw [← card_neighborFinset_eq_degree, card_pos]; exact ⟨x,
-      (G.mem_neighborFinset ..).mpr ((G.mem_neighborFinset ..).mp hy).symm⟩)).trans_le
-        (single_le_sum (f := walks G m) (fun _ _ => Nat.zero_le _) hy)
+    obtain ⟨y,hy⟩ := (G.degree_pos_iff_exists_adj x).mp h
+    exact (ih y hy.degree_pos_right).trans_le
+      (single_le_sum (f := walks G m) (fun _ _ => Nat.zero_le _) ((G.mem_neighborFinset ..).mpr hy))
 
 private lemma tangent {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
     q * (log p - log q + 1) ≤ p := by
@@ -93,14 +90,11 @@ private lemma step (m : ℕ) (x : W) :
     simp [hd,hn]
   let d := (G.degree x : ℝ)
   let p := (walks G (m+1) x : ℝ)
-  have hd' : 0 < d := by unfold d;exact_mod_cast hd
-  have hp : 0 < p := by unfold p;exact_mod_cast positive G _ x hd
+  have hd' : 0 < d := by unfold d; exact_mod_cast hd
+  have hp : 0 < p := by unfold p; exact_mod_cast positive G (m+1) x hd
   have h := sum_le_sum (s := G.neighborFinset x) fun y hy =>
-    tangent (show (0:ℝ) < walks G m y by
-      norm_cast
-      apply positive
-      rw [← card_neighborFinset_eq_degree,card_pos]
-      exact ⟨x,(G.mem_neighborFinset ..).mpr ((G.mem_neighborFinset ..).mp hy).symm⟩) (div_pos hp hd')
+    tangent (Nat.cast_pos.mpr (positive G m y ((G.mem_neighborFinset ..).mp hy).degree_pos_right))
+      (div_pos hp hd')
   rw [← mul_sum,sum_add_distrib,sum_sub_distrib,sum_const,sum_const,
     card_neighborFinset_eq_degree,nsmul_eq_mul,nsmul_eq_mul,log_div hp.ne' hd'.ne',← Nat.cast_sum] at h
   change p / d * (_ - d * _ + d * 1) ≤ p at h
@@ -129,7 +123,7 @@ theorem walk_bound (m : ℕ) [DecidableRel (pathGraph (m+2)).Adj] (a : ℝ) (ha 
       · simp [h]
       · exact mul_le_mul_of_nonneg_left
           (tangent (by exact_mod_cast positive G _ x h) (by positivity)) (by positivity)
-  simp only [show ∀ u z : ℝ, u * (a^m * z) = a^m * (u*z) by intros; ring, ← mul_sum] at h
+  simp only [mul_left_comm _ (a^m), ← mul_sum] at h
   simp only [log_pow,mul_add,mul_sub,mul_one,sum_add_distrib,sum_sub_distrib,← sum_mul] at h
   rw [count, Nat.cast_sum, show (∑ x, (walks G (m+1) x:ℝ)) = ∑ y, (G.degree y:ℝ) * walks G m y by
     rw [← collect];simp [walks]]
@@ -199,7 +193,7 @@ theorem mean_bound (m : ℕ) [DecidableRel (pathGraph (m+2)).Adj] [Nonempty W] :
   rw [he] at hp
   rw [← eq,mul_comm D (a^m)] at hw
   exact (not_lt_of_ge hw) (mul_lt_mul_of_pos_left
-    (lt_add_of_pos_right D (mul_pos (show (0:ℝ) < m by exact_mod_cast hm) hp)) (pow_pos ha m))
+    (lt_add_of_pos_right D (mul_pos (Nat.cast_pos.mpr hm) hp)) (pow_pos ha m))
 
 end OMA.PathCount
 
@@ -227,9 +221,8 @@ theorem OMA.solution : type_of% @SidorenkoConjecture.sidorenko_conjecture.varian
     rw [count]
     simp [walks]
   | succ m =>
-    have h := (mean_bound G m).1
     rw [le_div_iff₀ (by positivity)]
-    refine le_trans (le_of_eq ?_) h
+    refine le_trans (le_of_eq ?_) (mean_bound G m).1
     rw [div_pow,div_pow,pow_succ,pow_succ]
     field_simp
     ring
